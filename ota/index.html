@@ -5,7 +5,8 @@
 <script>
 /* OTA loader: runs first. Applies an approved, signature-checked update stored on this phone. */
 (function(){
-  var SHELL=1,PV="1.12.1";
+  var SHELL=1,PV="1.12.3";
+  window.__SS_OTA_PENDING=false;
   function cmp(a,b){var x=String(a).split("."),y=String(b).split("."),i,d;for(i=0;i<4;i++){d=(parseInt(x[i],10)||0)-(parseInt(y[i],10)||0);if(d!==0){return d;}}return 0;}
   try{
     if(!(window.Capacitor||window.ScamShieldNative)){return;}
@@ -23,8 +24,10 @@
       return;
     }
     ls.setItem("ss_ota_fail",String(f+1));
-    document.open();document.write(html);document.close();
-  }catch(e){}
+    window.__SS_OTA_PENDING=true;
+    var swap=function(){document.open();document.write(html);document.close();};
+    if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",swap);}else{swap();}
+  }catch(e){window.__SS_OTA_PENDING=false;}
 })();
 </script>
 
@@ -617,6 +620,7 @@ function get(id){return document.getElementById(id);}
 function esc(s){return s.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");}
 function uniq(a,v){if(a.indexOf(v)===-1){a.push(v);}}
 
+if(window.__SS_OTA_PENDING){return;}
 /* ---------- phrase matching (word-boundary safe) ---------- */
 var cache={};
 function has(t,list){
@@ -1851,7 +1855,7 @@ function callRender(){
 function callOpen(){callAns=[];callI=0;callRender();get("callOv").className="ov open";}
 
 /* ---------- update notice ---------- */
-var APP_VER="1.12.1",UPD=null;
+var APP_VER="1.12.3",UPD=null;
 function vcmp(a,b){
   var x=String(a).split("."),y=String(b).split("."),i,m=Math.max(x.length,y.length);
   for(i=0;i<m;i++){var p=parseInt(x[i]||"0",10),q=parseInt(y[i]||"0",10);if(p!==q){return p<q?-1:1;}}
